@@ -1,0 +1,19 @@
+nombre_variable,descripcion,tipo_dato_pandas,tipo_general,fuente,transformacion_aplicada,observaciones
+id_registro,Identificador único del registro,int64,Numérico,XLSX oficiales,Conversión a numérico,Campo crítico
+papeleta,Código o número de papeleta,string,Texto,XLSX oficiales,Trim y normalización,Puede contener nulos
+codigo_infraccion,Código normativo de la infracción,string,Texto,XLSX oficiales,Trim y normalización,Campo crítico
+tipo_infraccion,Tipo general de infracción,string,Texto,XLSX oficiales,Trim,Variable categórica
+nombre,Nombre registrado,string,Texto,XLSX oficiales,Trim,Puede estar anonimizado
+monto,Monto de la multa,float64,Numérico,XLSX oficiales,Conversión a numérico,Puede contener nulos
+fecha_infraccion,Fecha de la infracción,datetime64[us],Fecha,XLSX oficiales,Conversión a datetime,Campo crítico
+hora_infraccion,Hora registrada,str,Hora,XLSX oficiales,Normalización HH:MM:SS,Campo temporal
+distrito,Distrito de ocurrencia,string,Texto,XLSX oficiales,Upper y trim,Campo territorial
+via,Vía de ocurrencia,string,Texto,XLSX oficiales,Upper y trim,Campo territorial
+latitud,Latitud geográfica,float64,Numérico,XLSX oficiales,Conversión y validación,Campo geográfico
+longitud,Longitud geográfica,float64,Numérico,XLSX oficiales,Conversión y validación,Campo geográfico
+archivo_fuente,Archivo de origen,str,Texto,Proceso de integración,Asignación de trazabilidad,Trazabilidad
+anio,Año derivado de fecha,int32,Numérico,Variable derivada,Extracción desde fecha_infraccion,Temporal
+mes,Mes derivado de fecha,int32,Numérico,Variable derivada,Extracción desde fecha_infraccion,Temporal
+dia,Día derivado de fecha,int32,Numérico,Variable derivada,Extracción desde fecha_infraccion,Temporal
+dia_semana,Día de semana derivado,int32,Numérico,Variable derivada,Extracción desde fecha_infraccion,"0=Lunes, 6=Domingo"
+hora_num,Hora numérica derivada,int32,Numérico,Variable derivada,Extracción desde hora_infraccion,Temporal

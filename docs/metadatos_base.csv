@@ -1,0 +1,10 @@
+atributo,valor
+nombre_dataset_1,multas_clean_general
+descripcion_dataset_1,Base limpia y estandarizada general del periodo 2023–2026
+total_registros_dataset_1,3103858
+nombre_dataset_2,multas_clean_geo
+descripcion_dataset_2,Base limpia geoespacial con variables críticas completas para análisis espacial y predictivo
+total_registros_dataset_2,190010
+fuente,Cuatro datasets oficiales XLSX
+periodo,2023–2026
+criterio_base_geo,"Incluye solo registros completos en id_registro, codigo_infraccion, fecha_infraccion, latitud, longitud, distrito y via"

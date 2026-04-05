@@ -1,0 +1,12 @@
+indicador,valor
+total_raw,3103858
+total_clean_general,3103858
+total_clean_geo,190010
+registros_excluidos_clean_general,0
+registros_excluidos_clean_geo,2913848
+duplicados_restantes_clean_general,0
+duplicados_restantes_clean_geo,0
+null_latitud_clean_geo,0
+null_longitud_clean_geo,0
+null_distrito_clean_geo,0
+null_via_clean_geo,0
