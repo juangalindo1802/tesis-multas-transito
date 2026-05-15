@@ -1,19 +1,37 @@
-nombre_variable,descripcion,tipo_dato_pandas,tipo_general,fuente,transformacion_aplicada,observaciones
-id_registro,Identificador único del registro,int64,Numérico,XLSX oficiales,Conversión a numérico,Campo crítico
-papeleta,Código o número de papeleta,string,Texto,XLSX oficiales,Trim y normalización,Puede contener nulos
-codigo_infraccion,Código normativo de la infracción,string,Texto,XLSX oficiales,Trim y normalización,Campo crítico
-tipo_infraccion,Tipo general de infracción,string,Texto,XLSX oficiales,Trim,Variable categórica
-nombre,Nombre registrado,string,Texto,XLSX oficiales,Trim,Puede estar anonimizado
-monto,Monto de la multa,float64,Numérico,XLSX oficiales,Conversión a numérico,Puede contener nulos
-fecha_infraccion,Fecha de la infracción,datetime64[us],Fecha,XLSX oficiales,Conversión a datetime,Campo crítico
-hora_infraccion,Hora registrada,str,Hora,XLSX oficiales,Normalización HH:MM:SS,Campo temporal
-distrito,Distrito de ocurrencia,string,Texto,XLSX oficiales,Upper y trim,Campo territorial
-via,Vía de ocurrencia,string,Texto,XLSX oficiales,Upper y trim,Campo territorial
-latitud,Latitud geográfica,float64,Numérico,XLSX oficiales,Conversión y validación,Campo geográfico
-longitud,Longitud geográfica,float64,Numérico,XLSX oficiales,Conversión y validación,Campo geográfico
-archivo_fuente,Archivo de origen,str,Texto,Proceso de integración,Asignación de trazabilidad,Trazabilidad
-anio,Año derivado de fecha,int32,Numérico,Variable derivada,Extracción desde fecha_infraccion,Temporal
-mes,Mes derivado de fecha,int32,Numérico,Variable derivada,Extracción desde fecha_infraccion,Temporal
-dia,Día derivado de fecha,int32,Numérico,Variable derivada,Extracción desde fecha_infraccion,Temporal
-dia_semana,Día de semana derivado,int32,Numérico,Variable derivada,Extracción desde fecha_infraccion,"0=Lunes, 6=Domingo"
-hora_num,Hora numérica derivada,int32,Numérico,Variable derivada,Extracción desde hora_infraccion,Temporal
+﻿variable,tipo_pandas,descripcion,dominio_o_valores_esperados,fuente,trazabilidad,nulos,porcentaje_nulos,valores_unicos,ejemplo
+ID,string,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,0,0.0,3103858,277424
+PAPELETA,string,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,0,0.0,3103858,14297442
+CODIGO_DE_INFRACCION,string,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,0,0.0,165,M03
+TIPO_DE_INFRACCION,string,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,0,0.0,8,Papeleta de Tránsito
+NOMBRE,string,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,0,0.0,1,LEY DE PROTECCION DE DATOS
+MONTO,Float64,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,0,0.0,15535,3873.0
+FECHA_DE_INFRACCION,datetime64[us],Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,0,0.0,1151,2023-07-27 00:00:00
+HORA_DE_INFRACCION,object,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,0,0.0,1440,00:00:00
+DISTRITO,string,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,2330559,75.09,45,SANTIAGO DE SURCO
+VIA,string,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,2360229,76.04,43,MALAMBITO
+LATITUD,float64,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,2913502,93.87,78765,-76.9508588
+LONGITUD,float64,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,2913502,93.87,77288,-76.9508588
+ARCHIVO_FUENTE,string,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,0,0.0,4,01_parte_ciudadano.xlsx
+ORDEN_FUENTE,int64,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,0,0.0,4,1
+codigo_rnt,string,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,180440,5.81,125,M03
+descripcion_rnt,str,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,180440,5.81,125,Conducir un vehículo automotor sin tener licencia de conducir o permiso provisional.
+calificacion_rnt,str,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,180440,5.81,3,Muy Grave
+monto_rnt,float64,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,203611,6.56,9,2750.0
+monto_descuento_rnt,float64,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,203611,6.56,11,2750.0
+sancion_rnt,str,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,180440,5.81,10,Multa e inhabilitación para obtener licencia de conducir por tres (3) años
+puntos_rnt,float64,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,203611,6.56,13,0.0
+medida_preventiva_rnt,str,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,2405777,77.51,6,Internamiento del vehículo
+solidario_rnt,str,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,2241277,72.21,1,Propietario
+codigo_rnt_encontrado,bool,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,0,0.0,2,True
+codigo_rnt_valido,bool,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,0,0.0,2,True
+latitud_original,float64,Latitud original entregada en el dataset.,Numérico,Dataset oficial,Conservada solo para trazabilidad,2913502,93.87,78765,-76.9508588
+longitud_original,float64,Longitud original entregada en el dataset.,Numérico,Dataset oficial,Conservada solo para trazabilidad,2913502,93.87,77288,-76.9508588
+estado_coordenada_original,str,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,0,0.0,4,coordenada_incompleta
+latitud_final,float64,Latitud final usada para análisis espacial.,Numérico,Geocodificación,Coordenada final,2927140,94.31,73742,-12.131851
+longitud_final,float64,Longitud final usada para análisis espacial.,Numérico,Geocodificación,Coordenada final,2927140,94.31,72931,-77.029402
+fuente_coordenada_final,str,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,2927140,94.31,1,coordenada_original_validada_en_lima
+estado_uso_geoespacial,str,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,0,0.0,2,no_usable_sin_coord_valida
+anio,int32,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,0,0.0,4,2023
+mes,int32,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,0,0.0,12,7
+dia,int32,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,0,0.0,31,27
+dia_semana,str,Variable generada o conservada en el proceso de preparación de datos.,Por revisar,Dataset procesado,Por revisar,0,0.0,7,Thursday
