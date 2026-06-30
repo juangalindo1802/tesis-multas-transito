@@ -1,64 +1,71 @@
 import streamlit as st
 
-from filters import (
-    obtener_columna_distrito,
-    obtener_columna_via,
-    obtener_columna_nivel
+from charts import (
+    show_kpis,
+    plot_niveles_incidencia,
+    plot_top_distritos,
+    plot_top_vias,
+    plot_ranking_zonas,
 )
-from charts import mostrar_metricas, mostrar_graficos
+from filters import apply_common_filters
 
 
-def mostrar_dashboard(df_filtrado, col_prob, modo):
-    st.header("RE 4.1 - Dashboard interactivo de resultados predictivos")
+def mostrar_dashboard(pred_diario, pred_semanal, ranking_diario, ranking_semanal):
+    """
+    RE 4.1:
+    Dashboard interactivo para visualizar resultados analíticos y predictivos.
+    """
+
+    st.header("RE 4.1 - Dashboard interactivo")
 
     st.markdown(
-        f"""
-        Esta sección presenta el resumen de la **predicción futura en modo {modo.lower()}**.
-        Permite visualizar métricas generales, distribución por nivel de incidencia,
-        ranking de zonas críticas y concentración por distrito.
+        """
+        Este módulo presenta los resultados predictivos del sistema mediante indicadores,
+        gráficos y rankings de zonas con mayor probabilidad de alta incidencia de multas.
         """
     )
 
-    mostrar_metricas(df_filtrado, col_prob)
+    modo = st.radio(
+        "Seleccione el modo de visualización",
+        options=["Diario", "Semanal"],
+        horizontal=True,
+        key="dashboard_modo",
+    )
+
+    if modo == "Diario":
+        df_pred = pred_diario
+        df_ranking = ranking_diario
+    else:
+        df_pred = pred_semanal
+        df_ranking = ranking_semanal
+
+    df_filtrado = apply_common_filters(df_pred, key_prefix="dashboard")
+
+    st.subheader("Indicadores principales")
+    show_kpis(df_filtrado)
 
     st.divider()
 
-    mostrar_graficos(df_filtrado, col_prob)
+    col1, col2 = st.columns(2)
+
+    with col1:
+        plot_niveles_incidencia(df_filtrado)
+
+    with col2:
+        plot_top_distritos(df_filtrado)
 
     st.divider()
 
-    st.subheader("Ranking de zonas con mayor probabilidad de alta incidencia")
+    plot_top_vias(df_filtrado)
 
-    col_distrito = obtener_columna_distrito(df_filtrado)
-    col_via = obtener_columna_via(df_filtrado)
-    col_nivel = obtener_columna_nivel(df_filtrado)
+    st.divider()
 
-    columnas_ranking = [
-        "zona_id",
-        "fecha_modelo",
-        "anio_semana",
-        "fecha_inicio_semana",
-        col_distrito,
-        col_via,
-        col_nivel,
-        col_prob,
-        "lat_centro",
-        "lon_centro"
-    ]
+    st.subheader("Ranking de zonas críticas")
 
-    columnas_ranking = [
-        col for col in columnas_ranking
-        if col and col in df_filtrado.columns
-    ]
+    if df_ranking.empty:
+        st.warning("No se encontró información de ranking.")
+    else:
+        plot_ranking_zonas(df_ranking)
 
-    st.dataframe(
-        df_filtrado[columnas_ranking]
-        .sort_values(col_prob, ascending=False)
-        .head(30),
-        use_container_width=True
-    )
-
-    st.info(
-        "Interpretación: las zonas ubicadas en las primeras posiciones presentan mayor "
-        "probabilidad relativa de alta incidencia de multas para la fecha o semana futura seleccionada."
-    )
+        with st.expander("Ver tabla de ranking"):
+            st.dataframe(df_ranking, use_container_width=True)

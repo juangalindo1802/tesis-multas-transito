@@ -1,94 +1,77 @@
 import pandas as pd
 import streamlit as st
 
+from config import (
+    PRED_DIARIO_FILE,
+    PRED_SEMANAL_FILE,
+    RANKING_DIARIO_FILE,
+    RANKING_SEMANAL_FILE,
+    MAPA_DIARIO_FILE,
+    MAPA_SEMANAL_FILE,
+)
+
 
 @st.cache_data
-def cargar_csv(ruta):
-    if not ruta.exists():
-        return pd.DataFrame()
-
+def load_csv(path):
+    """
+    Carga un archivo CSV de forma segura.
+    Si el archivo no existe o no puede leerse, devuelve un DataFrame vacío.
+    """
     try:
-        return pd.read_csv(ruta)
+        return pd.read_csv(path)
+    except FileNotFoundError:
+        st.error(f"No se encontró el archivo: {path}")
+        return pd.DataFrame()
     except Exception as e:
-        st.error(f"No se pudo leer el archivo: {ruta}")
-        st.exception(e)
+        st.error(f"Error al leer el archivo {path}: {e}")
         return pd.DataFrame()
 
 
-def normalizar_columnas(df):
+@st.cache_data
+def load_all_data():
+    """
+    Carga todos los archivos generados en RE 3.3.
+    """
+    data = {
+        "pred_diario": load_csv(PRED_DIARIO_FILE),
+        "pred_semanal": load_csv(PRED_SEMANAL_FILE),
+        "ranking_diario": load_csv(RANKING_DIARIO_FILE),
+        "ranking_semanal": load_csv(RANKING_SEMANAL_FILE),
+        "mapa_diario": load_csv(MAPA_DIARIO_FILE),
+        "mapa_semanal": load_csv(MAPA_SEMANAL_FILE),
+    }
+
+    return data
+
+
+def prepare_dataframe(df):
+    """
+    Estandariza algunos campos para evitar errores en filtros y visualización.
+    """
     if df.empty:
         return df
 
     df = df.copy()
 
-    columnas_fecha = [
-        "fecha_modelo",
-        "fecha_inicio_semana",
-        "fecha_fin_semana"
-    ]
+    if "fecha_modelo" in df.columns:
+        df["fecha_modelo"] = pd.to_datetime(df["fecha_modelo"], errors="coerce")
 
-    for col in columnas_fecha:
-        if col in df.columns:
-            df[col] = pd.to_datetime(df[col], errors="coerce")
+    if "distrito_recuperado" in df.columns:
+        df["distrito_recuperado"] = df["distrito_recuperado"].fillna("SIN_DISTRITO_RECUPERADO")
 
-    columnas_prob = [
-        "proba_alta",
-        "prob_alta_promedio",
-        "prob_alta_maxima"
-    ]
+    if "via_recuperada" in df.columns:
+        df["via_recuperada"] = df["via_recuperada"].fillna("SIN_VIA_RECUPERADA")
 
-    for col in columnas_prob:
-        if col in df.columns:
-            df[col] = pd.to_numeric(df[col], errors="coerce")
+    if "pred_nivel_incidencia" in df.columns:
+        df["pred_nivel_incidencia"] = df["pred_nivel_incidencia"].fillna("SIN_PREDICCION")
 
-    columnas_coord = [
-        "lat_centro",
-        "lon_centro",
-        "latitud",
-        "longitud"
-    ]
+    if "proba_alta" in df.columns:
+        df["proba_alta"] = pd.to_numeric(df["proba_alta"], errors="coerce").fillna(0)
 
-    for col in columnas_coord:
-        if col in df.columns:
-            df[col] = pd.to_numeric(df[col], errors="coerce")
+    if "prob_alta_promedio" in df.columns:
+        df["prob_alta_promedio"] = pd.to_numeric(df["prob_alta_promedio"], errors="coerce").fillna(0)
+
+    if "prob_alta_maxima" in df.columns:
+        df["prob_alta_maxima"] = pd.to_numeric(df["prob_alta_maxima"], errors="coerce").fillna(0)
 
     return df
-
-
-def cargar_datos(
-    archivo_diario,
-    archivo_semanal,
-    archivo_ranking_diario,
-    archivo_ranking_semanal,
-    archivo_mapa_diario,
-    archivo_mapa_semanal
-):
-    df_diario = normalizar_columnas(cargar_csv(archivo_diario))
-    df_semanal = normalizar_columnas(cargar_csv(archivo_semanal))
-
-    ranking_diario = normalizar_columnas(cargar_csv(archivo_ranking_diario))
-    ranking_semanal = normalizar_columnas(cargar_csv(archivo_ranking_semanal))
-
-    mapa_diario = normalizar_columnas(cargar_csv(archivo_mapa_diario))
-    mapa_semanal = normalizar_columnas(cargar_csv(archivo_mapa_semanal))
-
-    return {
-        "diario": df_diario,
-        "semanal": df_semanal,
-        "ranking_diario": ranking_diario,
-        "ranking_semanal": ranking_semanal,
-        "mapa_diario": mapa_diario,
-        "mapa_semanal": mapa_semanal,
-    }
-
-
-def validar_datos(datos):
-    faltantes = []
-
-    if datos["diario"].empty:
-        faltantes.append("Predicciones diarias futuras")
-
-    if datos["semanal"].empty:
-        faltantes.append("Predicciones semanales futuras")
-
-    return faltantes

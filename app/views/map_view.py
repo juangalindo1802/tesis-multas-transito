@@ -1,33 +1,46 @@
 import streamlit as st
-from streamlit_folium import st_folium
 
-from maps import crear_mapa
+from filters import apply_common_filters
+from maps import show_map
 
 
-def mostrar_mapa(df_filtrado, col_prob, modo):
-    st.header("RE 4.2 - Representación geográfica de zonas críticas")
+def mostrar_mapa(mapa_diario, mapa_semanal):
+    """
+    RE 4.2:
+    Representación geográfica de las zonas identificadas con alta incidencia
+    mediante mapas interactivos.
+    """
+
+    st.header("RE 4.2 - Mapa interactivo de zonas críticas")
 
     st.markdown(
-        f"""
-        Esta sección representa en un mapa las zonas identificadas con mayor probabilidad
-        de alta incidencia de multas en el modo **{modo.lower()}**.
-        
-        Cada punto corresponde a una zona geográfica. El tamaño del punto se relaciona
-        con la probabilidad de alta incidencia estimada por el modelo.
+        """
+        Este módulo representa geográficamente las zonas identificadas por el sistema
+        predictivo, permitiendo ubicar espacialmente los sectores con mayor probabilidad
+        de alta incidencia de multas.
         """
     )
 
-    mapa = crear_mapa(df_filtrado, col_prob)
-
-    if mapa is None:
-        st.error(
-            "No fue posible construir el mapa. Verifica que existan las columnas "
-            "`lat_centro` y `lon_centro` en las salidas de RE 3.3."
-        )
-    else:
-        st_folium(mapa, width=None, height=620)
-
-    st.info(
-        "Interpretación: el mapa permite visualizar territorialmente las zonas con mayor "
-        "probabilidad de alta incidencia para el periodo futuro consultado."
+    modo = st.radio(
+        "Seleccione el modo de visualización",
+        options=["Diario", "Semanal"],
+        horizontal=True,
+        key="mapa_modo",
     )
+
+    if modo == "Diario":
+        df_mapa = mapa_diario
+    else:
+        df_mapa = mapa_semanal
+
+    df_filtrado = apply_common_filters(df_mapa, key_prefix="mapa")
+
+    st.subheader("Mapa de predicciones")
+
+    if df_filtrado.empty:
+        st.warning("No hay registros para mostrar en el mapa con los filtros seleccionados.")
+    else:
+        show_map(df_filtrado)
+
+    with st.expander("Ver datos utilizados en el mapa"):
+        st.dataframe(df_filtrado, use_container_width=True)

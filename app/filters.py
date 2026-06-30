@@ -1,7 +1,10 @@
 import streamlit as st
 
 
-def obtener_columna_probabilidad(df):
+def get_probability_column(df):
+    """
+    Detecta la columna de probabilidad de alta incidencia.
+    """
     if "proba_alta" in df.columns:
         return "proba_alta"
     if "prob_alta_promedio" in df.columns:
@@ -11,132 +14,99 @@ def obtener_columna_probabilidad(df):
     return None
 
 
-def obtener_columna_distrito(df):
-    for col in ["distrito_recuperado", "distrito", "DISTRITO"]:
-        if col in df.columns:
-            return col
-    return None
+def apply_common_filters(df, key_prefix=""):
+    """
+    Aplica filtros comunes:
+    - fecha o semana
+    - distrito
+    - vía
+    - nivel predicho
+    - probabilidad mínima
+    """
+    if df.empty:
+        return df
 
-
-def obtener_columna_via(df):
-    for col in ["via_recuperada", "via", "VIA"]:
-        if col in df.columns:
-            return col
-    return None
-
-
-def obtener_columna_nivel(df):
-    for col in ["pred_nivel_incidencia", "nivel_incidencia"]:
-        if col in df.columns:
-            return col
-    return None
-
-
-def aplicar_filtros(df, modo):
-    df_filtrado = df.copy()
-
-    col_prob = obtener_columna_probabilidad(df_filtrado)
-    col_distrito = obtener_columna_distrito(df_filtrado)
-    col_via = obtener_columna_via(df_filtrado)
-    col_nivel = obtener_columna_nivel(df_filtrado)
+    filtered = df.copy()
 
     st.sidebar.subheader("Filtros de consulta")
 
-    if modo == "Diario":
-        if "fecha_modelo" not in df_filtrado.columns:
-            st.sidebar.warning("No existe la columna fecha_modelo.")
-            return df_filtrado
+    # Filtro por fecha diaria
+    if "fecha_modelo" in filtered.columns:
+        fechas = sorted(filtered["fecha_modelo"].dropna().unique())
 
-        fechas = sorted(df_filtrado["fecha_modelo"].dropna().dt.date.unique())
+        if fechas:
+            selected_fecha = st.sidebar.selectbox(
+                "Fecha",
+                options=fechas,
+                format_func=lambda x: str(x.date()) if hasattr(x, "date") else str(x),
+                key=f"{key_prefix}_fecha",
+            )
+            filtered = filtered[filtered["fecha_modelo"] == selected_fecha]
 
-        if not fechas:
-            st.sidebar.warning("No hay fechas disponibles.")
-            return df_filtrado
+    # Filtro por semana
+    if "anio_semana" in filtered.columns:
+        semanas = sorted(filtered["anio_semana"].dropna().unique())
 
-        fecha_sel = st.sidebar.selectbox(
-            "Fecha futura a consultar",
-            fechas,
-            index=0
+        if semanas:
+            selected_semana = st.sidebar.selectbox(
+                "Semana",
+                options=semanas,
+                key=f"{key_prefix}_semana",
+            )
+            filtered = filtered[filtered["anio_semana"] == selected_semana]
+
+    # Filtro por distrito
+    if "distrito_recuperado" in filtered.columns:
+        distritos = ["Todos"] + sorted(filtered["distrito_recuperado"].dropna().unique().tolist())
+
+        selected_distrito = st.sidebar.selectbox(
+            "Distrito",
+            options=distritos,
+            key=f"{key_prefix}_distrito",
         )
 
-        df_filtrado = df_filtrado[
-            df_filtrado["fecha_modelo"].dt.date == fecha_sel
-        ]
+        if selected_distrito != "Todos":
+            filtered = filtered[filtered["distrito_recuperado"] == selected_distrito]
 
-    else:
-        if "anio_semana" in df_filtrado.columns:
-            semanas = sorted(df_filtrado["anio_semana"].dropna().astype(str).unique())
+    # Filtro por vía
+    if "via_recuperada" in filtered.columns:
+        vias = ["Todas"] + sorted(filtered["via_recuperada"].dropna().unique().tolist())
 
-            if semanas:
-                semana_sel = st.sidebar.selectbox(
-                    "Semana futura a consultar",
-                    semanas
-                )
-
-                df_filtrado = df_filtrado[
-                    df_filtrado["anio_semana"].astype(str) == semana_sel
-                ]
-
-        elif "fecha_inicio_semana" in df_filtrado.columns:
-            semanas = sorted(df_filtrado["fecha_inicio_semana"].dropna().dt.date.unique())
-
-            if semanas:
-                semana_sel = st.sidebar.selectbox(
-                    "Semana futura a consultar",
-                    semanas
-                )
-
-                df_filtrado = df_filtrado[
-                    df_filtrado["fecha_inicio_semana"].dt.date == semana_sel
-                ]
-
-    if col_distrito:
-        distritos = ["Todos"] + sorted(
-            df_filtrado[col_distrito].dropna().astype(str).unique()
+        selected_via = st.sidebar.selectbox(
+            "Vía",
+            options=vias,
+            key=f"{key_prefix}_via",
         )
 
-        distrito_sel = st.sidebar.selectbox("Distrito", distritos)
+        if selected_via != "Todas":
+            filtered = filtered[filtered["via_recuperada"] == selected_via]
 
-        if distrito_sel != "Todos":
-            df_filtrado = df_filtrado[
-                df_filtrado[col_distrito].astype(str) == distrito_sel
-            ]
+    # Filtro por nivel predicho
+    if "pred_nivel_incidencia" in filtered.columns:
+        niveles = ["Todos"] + sorted(filtered["pred_nivel_incidencia"].dropna().unique().tolist())
 
-    if col_nivel:
-        niveles = ["Todos"] + sorted(
-            df_filtrado[col_nivel].dropna().astype(str).unique()
+        selected_nivel = st.sidebar.selectbox(
+            "Nivel de incidencia predicho",
+            options=niveles,
+            key=f"{key_prefix}_nivel",
         )
 
-        nivel_sel = st.sidebar.selectbox("Nivel predicho", niveles)
+        if selected_nivel != "Todos":
+            filtered = filtered[filtered["pred_nivel_incidencia"] == selected_nivel]
 
-        if nivel_sel != "Todos":
-            df_filtrado = df_filtrado[
-                df_filtrado[col_nivel].astype(str) == nivel_sel
-            ]
+    # Filtro por probabilidad mínima
+    prob_col = get_probability_column(filtered)
 
-    if col_prob:
-        prob_min = st.sidebar.slider(
+    if prob_col:
+        min_prob = st.sidebar.slider(
             "Probabilidad mínima de alta incidencia",
             min_value=0.0,
             max_value=1.0,
-            value=0.50,
-            step=0.05
+            value=0.0,
+            step=0.05,
+            key=f"{key_prefix}_prob",
         )
 
-        df_filtrado = df_filtrado[
-            df_filtrado[col_prob] >= prob_min
-        ]
+        filtered = filtered[filtered[prob_col] >= min_prob]
 
-    if col_via:
-        texto_via = st.sidebar.text_input("Buscar vía o avenida")
-
-        if texto_via.strip():
-            df_filtrado = df_filtrado[
-                df_filtrado[col_via].astype(str).str.contains(
-                    texto_via.strip(),
-                    case=False,
-                    na=False
-                )
-            ]
-
-    return df_filtrado
+    return filtered

@@ -1,92 +1,177 @@
-import numpy as np
 import pandas as pd
-import streamlit as st
 import plotly.express as px
+import streamlit as st
 
-from filters import obtener_columna_distrito, obtener_columna_nivel
-
-
-def mostrar_metricas(df, col_prob):
-    col_nivel = obtener_columna_nivel(df)
-    col_distrito = obtener_columna_distrito(df)
-
-    total_zonas = df["zona_id"].nunique() if "zona_id" in df.columns else len(df)
-
-    if col_nivel and "zona_id" in df.columns:
-        zonas_altas = df[
-            df[col_nivel].astype(str).str.lower() == "alta"
-        ]["zona_id"].nunique()
-    elif "zona_id" in df.columns:
-        zonas_altas = df[df[col_prob] >= 0.70]["zona_id"].nunique()
-    else:
-        zonas_altas = len(df[df[col_prob] >= 0.70])
-
-    prob_prom = df[col_prob].mean() if col_prob and not df.empty else np.nan
-
-    if col_distrito and not df.empty:
-        distrito_top = (
-            df.groupby(col_distrito)[col_prob]
-            .mean()
-            .sort_values(ascending=False)
-            .index[0]
-        )
-    else:
-        distrito_top = "No disponible"
-
-    c1, c2, c3, c4 = st.columns(4)
-
-    c1.metric("Zonas consultadas", f"{total_zonas:,}")
-    c2.metric("Zonas alta incidencia", f"{zonas_altas:,}")
-    c3.metric("Prob. alta promedio", f"{prob_prom:.2%}" if pd.notna(prob_prom) else "N/D")
-    c4.metric("Distrito con mayor prob.", distrito_top)
+from filters import get_probability_column
 
 
-def mostrar_graficos(df, col_prob):
-    col_distrito = obtener_columna_distrito(df)
-    col_nivel = obtener_columna_nivel(df)
+def show_kpis(df):
+    """
+    Muestra indicadores principales del conjunto filtrado.
+    """
+    if df.empty:
+        st.warning("No hay datos disponibles para mostrar indicadores.")
+        return
 
-    col1, col2 = st.columns(2)
+    total_registros = len(df)
 
-    with col1:
-        st.subheader("Distribución por nivel predicho")
+    zonas = df["zona_id"].nunique() if "zona_id" in df.columns else 0
 
-        if col_nivel:
-            conteo = df[col_nivel].value_counts().reset_index()
-            conteo.columns = ["nivel", "cantidad"]
+    prob_col = get_probability_column(df)
+    prob_promedio = df[prob_col].mean() if prob_col else 0
 
-            fig = px.bar(
-                conteo,
-                x="nivel",
-                y="cantidad",
-                text="cantidad",
-                title="Cantidad de zonas por nivel de incidencia"
-            )
+    col1, col2, col3 = st.columns(3)
 
-            st.plotly_chart(fig, use_container_width=True)
-        else:
-            st.info("No se encontró columna de nivel predicho.")
+    col1.metric("Registros", f"{total_registros:,}")
+    col2.metric("Zonas identificadas", f"{zonas:,}")
+    col3.metric("Probabilidad alta promedio", f"{prob_promedio:.2%}")
 
-    with col2:
-        st.subheader("Top distritos por probabilidad promedio")
 
-        if col_distrito:
-            top_dist = (
-                df.groupby(col_distrito)[col_prob]
-                .mean()
-                .sort_values(ascending=False)
-                .head(10)
-                .reset_index()
-            )
+def plot_niveles_incidencia(df):
+    """
+    Gráfico de distribución de niveles predichos.
+    """
+    if df.empty or "pred_nivel_incidencia" not in df.columns:
+        st.info("No se encontró la columna de nivel de incidencia predicho.")
+        return
 
-            fig = px.bar(
-                top_dist,
-                x=col_prob,
-                y=col_distrito,
-                orientation="h",
-                title="Top 10 distritos por probabilidad alta promedio"
-            )
+    conteo = (
+        df["pred_nivel_incidencia"]
+        .value_counts()
+        .reset_index()
+    )
 
-            fig.update_layout(yaxis={"categoryorder": "total ascending"})
-            st.plotly_chart(fig, use_container_width=True)
-        else:
-            st.info("No se encontró columna de distrito.")
+    conteo.columns = ["Nivel predicho", "Cantidad"]
+
+    fig = px.bar(
+        conteo,
+        x="Nivel predicho",
+        y="Cantidad",
+        title="Distribución de niveles de incidencia predichos",
+        text="Cantidad",
+    )
+
+    fig.update_layout(
+        xaxis_title="Nivel de incidencia",
+        yaxis_title="Cantidad de registros",
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+
+def plot_top_distritos(df, top_n=10):
+    """
+    Gráfico de distritos con mayor cantidad de registros filtrados.
+    """
+    if df.empty or "distrito_recuperado" not in df.columns:
+        st.info("No se encontró la columna distrito_recuperado.")
+        return
+
+    conteo = (
+        df["distrito_recuperado"]
+        .value_counts()
+        .head(top_n)
+        .reset_index()
+    )
+
+    conteo.columns = ["Distrito", "Cantidad"]
+
+    fig = px.bar(
+        conteo,
+        x="Cantidad",
+        y="Distrito",
+        orientation="h",
+        title=f"Top {top_n} distritos según registros filtrados",
+        text="Cantidad",
+    )
+
+    fig.update_layout(
+        xaxis_title="Cantidad de registros",
+        yaxis_title="Distrito",
+        yaxis={"categoryorder": "total ascending"},
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+
+def plot_top_vias(df, top_n=10):
+    """
+    Gráfico de vías con mayor cantidad de registros filtrados.
+    """
+    if df.empty or "via_recuperada" not in df.columns:
+        st.info("No se encontró la columna via_recuperada.")
+        return
+
+    conteo = (
+        df["via_recuperada"]
+        .value_counts()
+        .head(top_n)
+        .reset_index()
+    )
+
+    conteo.columns = ["Vía", "Cantidad"]
+
+    fig = px.bar(
+        conteo,
+        x="Cantidad",
+        y="Vía",
+        orientation="h",
+        title=f"Top {top_n} vías según registros filtrados",
+        text="Cantidad",
+    )
+
+    fig.update_layout(
+        xaxis_title="Cantidad de registros",
+        yaxis_title="Vía",
+        yaxis={"categoryorder": "total ascending"},
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+
+def plot_ranking_zonas(df, top_n=15):
+    """
+    Ranking de zonas críticas según probabilidad de alta incidencia.
+    """
+    if df.empty:
+        st.warning("No hay datos disponibles para el ranking.")
+        return
+
+    prob_col = get_probability_column(df)
+
+    if not prob_col:
+        st.info("No se encontró una columna de probabilidad de alta incidencia.")
+        return
+
+    if "zona_id" not in df.columns:
+        st.info("No se encontró la columna zona_id.")
+        return
+
+    ranking = df.copy()
+    ranking = ranking.sort_values(prob_col, ascending=False).head(top_n)
+
+    fig = px.bar(
+        ranking,
+        x=prob_col,
+        y="zona_id",
+        orientation="h",
+        title=f"Top {top_n} zonas con mayor probabilidad de alta incidencia",
+        text=prob_col,
+        hover_data=[
+            col for col in [
+                "distrito_recuperado",
+                "via_recuperada",
+                "pred_nivel_incidencia",
+            ] if col in ranking.columns
+        ],
+    )
+
+    fig.update_layout(
+        xaxis_title="Probabilidad de alta incidencia",
+        yaxis_title="Zona",
+        yaxis={"categoryorder": "total ascending"},
+    )
+
+    fig.update_traces(texttemplate="%{text:.2%}")
+
+    st.plotly_chart(fig, use_container_width=True)

@@ -1,78 +1,109 @@
 import folium
 import pandas as pd
+import streamlit as st
+from streamlit_folium import st_folium
 
-from filters import (
-    obtener_columna_distrito,
-    obtener_columna_via,
-    obtener_columna_nivel
-)
+from filters import get_probability_column
 
 
-def crear_mapa(df, col_prob):
+def get_lat_lon_columns(df):
+    """
+    Detecta columnas de latitud y longitud.
+    """
+    lat_candidates = ["lat_centro", "latitud", "latitud_original", "lat"]
+    lon_candidates = ["lon_centro", "longitud", "longitud_original", "lon"]
+
+    lat_col = None
+    lon_col = None
+
+    for col in lat_candidates:
+        if col in df.columns:
+            lat_col = col
+            break
+
+    for col in lon_candidates:
+        if col in df.columns:
+            lon_col = col
+            break
+
+    return lat_col, lon_col
+
+
+def create_map(df):
+    """
+    Crea un mapa interactivo con Folium.
+    """
     if df.empty:
         return None
 
-    if "lat_centro" not in df.columns or "lon_centro" not in df.columns:
+    lat_col, lon_col = get_lat_lon_columns(df)
+
+    if not lat_col or not lon_col:
+        st.error("No se encontraron columnas de latitud y longitud para construir el mapa.")
         return None
 
-    df_mapa = df.dropna(subset=["lat_centro", "lon_centro"]).copy()
+    map_df = df.copy()
+    map_df[lat_col] = pd.to_numeric(map_df[lat_col], errors="coerce")
+    map_df[lon_col] = pd.to_numeric(map_df[lon_col], errors="coerce")
+    map_df = map_df.dropna(subset=[lat_col, lon_col])
 
-    if df_mapa.empty:
+    if map_df.empty:
+        st.warning("No hay coordenadas válidas para mostrar en el mapa.")
         return None
 
-    centro_lat = df_mapa["lat_centro"].mean()
-    centro_lon = df_mapa["lon_centro"].mean()
+    center_lat = map_df[lat_col].mean()
+    center_lon = map_df[lon_col].mean()
 
-    mapa = folium.Map(
-        location=[centro_lat, centro_lon],
+    m = folium.Map(
+        location=[center_lat, center_lon],
         zoom_start=11,
-        tiles="CartoDB positron"
+        tiles="CartoDB positron",
     )
 
-    col_distrito = obtener_columna_distrito(df_mapa)
-    col_via = obtener_columna_via(df_mapa)
-    col_nivel = obtener_columna_nivel(df_mapa)
+    prob_col = get_probability_column(map_df)
 
-    df_mapa = df_mapa.sort_values(col_prob, ascending=False).head(300)
+    for _, row in map_df.iterrows():
+        prob = row[prob_col] if prob_col else 0
 
-    for _, row in df_mapa.iterrows():
-        prob = float(row.get(col_prob, 0)) if pd.notna(row.get(col_prob, 0)) else 0
+        nivel = row.get("pred_nivel_incidencia", "SIN_PREDICCION")
+        zona = row.get("zona_id", "SIN_ZONA")
+        distrito = row.get("distrito_recuperado", "SIN_DISTRITO_RECUPERADO")
+        via = row.get("via_recuperada", "SIN_VIA_RECUPERADA")
 
-        zona = row.get("zona_id", "Sin zona")
-        distrito = row.get(col_distrito, "Sin distrito") if col_distrito else "Sin distrito"
-        via = row.get(col_via, "Sin vía") if col_via else "Sin vía"
-        nivel = row.get(col_nivel, "Sin nivel") if col_nivel else "Sin nivel"
+        fecha = row.get("fecha_modelo", "")
+        semana = row.get("anio_semana", "")
 
-        popup = f"""
+        popup_html = f"""
         <b>Zona:</b> {zona}<br>
         <b>Distrito:</b> {distrito}<br>
         <b>Vía:</b> {via}<br>
         <b>Nivel predicho:</b> {nivel}<br>
         <b>Probabilidad alta:</b> {prob:.2%}<br>
+        <b>Fecha:</b> {fecha}<br>
+        <b>Semana:</b> {semana}
         """
 
-        if "fecha_modelo" in row.index and pd.notna(row.get("fecha_modelo")):
-            popup += f"<b>Fecha:</b> {row.get('fecha_modelo')}<br>"
-
-        if "anio_semana" in row.index and pd.notna(row.get("anio_semana")):
-            popup += f"<b>Semana:</b> {row.get('anio_semana')}<br>"
-
-        if "dias_pred_alta" in row.index:
-            popup += f"<b>Días predichos como alta:</b> {row.get('dias_pred_alta')}<br>"
-
-        if "dias_evaluados" in row.index:
-            popup += f"<b>Días evaluados:</b> {row.get('dias_evaluados')}<br>"
-
-        radio = max(4, min(18, prob * 20))
+        # Tamaño del círculo según probabilidad
+        radius = 5 + (prob * 15)
 
         folium.CircleMarker(
-            location=[row["lat_centro"], row["lon_centro"]],
-            radius=radio,
-            popup=folium.Popup(popup, max_width=330),
-            tooltip=f"{distrito} | Prob. alta: {prob:.1%}",
+            location=[row[lat_col], row[lon_col]],
+            radius=radius,
+            popup=folium.Popup(popup_html, max_width=350),
+            tooltip=f"Zona {zona} - Prob. alta: {prob:.2%}",
             fill=True,
-            fill_opacity=0.70,
-            opacity=0.80
-        ).add_to(mapa)
+            fill_opacity=0.65,
+            opacity=0.8,
+        ).add_to(m)
 
-    return mapa
+    return m
+
+
+def show_map(df):
+    """
+    Renderiza el mapa en Streamlit.
+    """
+    mapa = create_map(df)
+
+    if mapa is not None:
+        st_folium(mapa, width=None, height=600)
